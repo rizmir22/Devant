@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<endpoint name="ServiceNowEventEndpoint" xmlns="http://ws.apache.org/ns/synapse">
+    <http method="post" uri-template="${configs.SN_BASE_URL}">
+        <authentication>
+            <oauth>
+                <passwordCredentials>
+                    <clientId>${configs.SN_CLIENT_ID}</clientId>
+                    <clientSecret>${configs.SN_CLIENT_SECRET}</clientSecret>
+                    <username>${configs.SN_USERNAME}</username>
+                    <password>${configs.SN_PASSWORD}</password>
+                    <tokenUrl>${configs.SN_TOKEN_URL}</tokenUrl>
+                    <authMode>payload</authMode>
+                </passwordCredentials>
+            </oauth>
+        </authentication>
+        <suspendOnFailure>
+            <initialDuration>-1</initialDuration>
+            <progressionFactor>1</progressionFactor>
+        </suspendOnFailure>
+    </http>
+</endpoint>

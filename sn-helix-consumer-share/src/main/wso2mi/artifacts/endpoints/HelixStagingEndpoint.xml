@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<endpoint name="HelixStagingEndpoint" xmlns="http://ws.apache.org/ns/synapse">
+    <http method="post" uri-template="${configs.HELIX_BASE_URL}/api/arsys/v1/entry/INTG:Affectli:Staging">
+        <suspendOnFailure>
+            <initialDuration>-1</initialDuration>
+            <progressionFactor>1</progressionFactor>
+        </suspendOnFailure>
+    </http>
+</endpoint>

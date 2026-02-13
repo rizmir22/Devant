@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sequence name="sn-helix-consumer-15-min-inboundErrorSequence" trace="disable" xmlns="http://ws.apache.org/ns/synapse">
+    <!-- CRITICAL: Prevent offset commit until publish succeeds -->
+    <property name="SET_ROLLBACK_ONLY" value="true" scope="axis2"/>
+
+    <!-- Resolve retry topic from env var -->
+    <property name="NEXT_TOPIC" expression="get-property('env', 'KAFKA_RETRY_30M_TOPIC')" scope="default" type="STRING"/>
+
+    <!-- Log error details -->
+    <log level="custom">
+        <property name="STATUS" expression="fn:concat('ERROR - Escalating message to ', get-property('NEXT_TOPIC'))"/>
+        <property name="ERROR_MESSAGE" expression="get-property('ERROR_MESSAGE')"/>
+        <property name="ERROR_CODE" expression="get-property('ERROR_CODE')"/>
+        <property name="ERROR_DETAIL" expression="get-property('ERROR_DETAIL')"/>
+        <property name="ERROR_EXCEPTION" expression="get-property('ERROR_EXCEPTION')"/>
+    </log>
+
+    <!-- Enrich message with retry metadata -->
+    <script language="js"><![CDATA[
+        var nextTopic = mc.getProperty('NEXT_TOPIC');
+
+        var payload;
+        try {
+            payload = mc.getPayloadJSON();
+        } catch (e) {
+            payload = { rawMessage: mc.getProperty('ORIGINAL_PAYLOAD') || '' };
+        }
+
+        var retryMetadata = payload.retryMetadata || {
+            originalTopic: 'sn-helix-main',
+            totalAttempts: 0,
+            errors: []
+        };
+
+        retryMetadata.totalAttempts = (retryMetadata.totalAttempts || 0) + 1;
+        retryMetadata.currentTopic = nextTopic;
+        retryMetadata.errors.push({
+            tier: 'retry-15m',
+            timestamp: new Date().toISOString(),
+            errorCode: mc.getProperty('ERROR_CODE') || 'UNKNOWN',
+            errorMessage: mc.getProperty('ERROR_MESSAGE') || 'Unknown error'
+        });
+
+        payload.retryMetadata = retryMetadata;
+        mc.setProperty('enrichedMessage', JSON.stringify(payload));
+    ]]></script>
+
+    <!-- Set enriched message as body -->
+    <payloadFactory media-type="json">
+        <format>$1</format>
+        <args>
+            <arg expression="get-property('enrichedMessage')"/>
+        </args>
+    </payloadFactory>
+
+    <!-- Publish to retry topic -->
+    <kafkaTransport.publishMessages configKey="KafkaConnection">
+        <topic>{$ctx:NEXT_TOPIC}</topic>
+        <partitionNo>0</partitionNo>
+        <key></key>
+        <keySchema></keySchema>
+        <keySchemaId></keySchemaId>
+        <keySchemaMetadata></keySchemaMetadata>
+        <valueSchema></valueSchema>
+        <valueSchemaId></valueSchemaId>
+        <keySchemaSubject></keySchemaSubject>
+        <keySchemaVersion></keySchemaVersion>
+        <keySchemaSoftDeleted>false</keySchemaSoftDeleted>
+        <valueSchemaSubject></valueSchemaSubject>
+        <valueSchemaVersion></valueSchemaVersion>
+        <valueSchemaMetadata></valueSchemaMetadata>
+        <valueSchemaSoftDeleted>false</valueSchemaSoftDeleted>
+        <value></value>
+        <forwardExistingHeaders>None</forwardExistingHeaders>
+        <customHeaders>[]</customHeaders>
+        <customHeaderExpression></customHeaderExpression>
+    </kafkaTransport.publishMessages>
+
+    <!-- Publish succeeded - allow offset commit -->
+    <property name="SET_ROLLBACK_ONLY" value="false" scope="axis2"/>
+
+    <log level="custom">
+        <property name="STATUS" expression="fn:concat('Message escalated to ', get-property('NEXT_TOPIC'))"/>
+    </log>
+</sequence>

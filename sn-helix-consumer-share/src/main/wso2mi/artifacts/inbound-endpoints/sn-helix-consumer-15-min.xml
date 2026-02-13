@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<inboundEndpoint name="sn-helix-consumer-15-min" class="org.wso2.carbon.inbound.kafka.KafkaMessageConsumer" sequence="sn-helix-consumer-inboundSequence" onError="sn-helix-consumer-15-min-inboundErrorSequence">
+    <parameters xmlns="http://ws.apache.org/ns/synapse">
+        <parameter name="interval">900000</parameter>
+        <parameter name="sequential">true</parameter>
+        <parameter name="coordination">true</parameter>
+        <parameter name="suspend">false</parameter>
+        <!-- Rely on SET_ROLLBACK_ONLY in error sequences for offset management (-1 = infinite retries) -->
+        <parameter name="failure.retry.count">-1</parameter>
+        <parameter name="failure.retry.interval">5000</parameter>
+        <!-- Kafka Connection -->
+        <parameter name="bootstrap.servers">kafka-93062a40e6f34b1dac3fe0cef50ef7a5-kafkapro987784572-choreo.i.aivencloud.com:17307</parameter>
+        <parameter name="topic.name">${configs.KAFKA_RETRY_15M_TOPIC}</parameter>
+        <parameter name="group.id">${configs.KAFKA_RETRY_15M_GROUP_ID}</parameter>
+        <parameter name="contentType">application/json</parameter>
+        <parameter name="poll.timeout">1000</parameter>
+        <parameter name="key.deserializer">org.apache.kafka.common.serialization.StringDeserializer</parameter>
+        <parameter name="value.deserializer">org.apache.kafka.common.serialization.StringDeserializer</parameter>
+        <parameter name="avro.use.logical.type.converters">false</parameter>
+        <parameter name="enable.auto.commit">false</parameter>
+        <parameter name="auto.commit.interval.ms">5000</parameter>
+        <parameter name="auto.offset.reset">earliest</parameter>
+        <parameter name="exclude.internal.topics">true</parameter>
+        <parameter name="check.crcs">true</parameter>
+        <parameter name="partition.assignment.strategy">org.apache.kafka.clients.consumer.RangeAssignor</parameter>
+        <parameter name="max.poll.interval.ms">1200000</parameter>
+        <parameter name="max.poll.records">500</parameter>
+        <parameter name="fetch.max.wait.ms">500</parameter>
+        <parameter name="receive.buffer.bytes">65536</parameter>
+        <parameter name="send.buffer.bytes">131072</parameter>
+        <parameter name="request.timeout.ms">305000</parameter>
+        <parameter name="reconnect.backoff.ms">50</parameter>
+        <parameter name="retry.backoff.ms">100</parameter>
+        <parameter name="connections.max.idle.ms">540000</parameter>
+        <!-- Session management for reliable retry -->
+        <parameter name="isolation.level">read_committed</parameter>
+        <parameter name="session.timeout.ms">30000</parameter>
+        <parameter name="heartbeat.interval.ms">10000</parameter>
+        <!-- SSL Security Configuration -->
+        <parameter name="security.protocol">SSL</parameter>
+        <parameter name="ssl.truststore.location">/opt/certs/kafka/ca.pem</parameter>
+        <parameter name="ssl.truststore.type">PEM</parameter>
+        <parameter name="ssl.keystore.location">/opt/certs/kafka/client.pem</parameter>
+        <parameter name="ssl.keystore.type">PEM</parameter>
+        <parameter name="ssl.endpoint.identification.algorithm"></parameter>
+        <parameter name="metrics.num.samples">2</parameter>
+        <parameter name="metrics.recording.level">INFO</parameter>
+        <parameter name="metrics.sample.window.ms">30000</parameter>
+    </parameters>
+</inboundEndpoint>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<localEntry key="KafkaConnection" xmlns="http://ws.apache.org/ns/synapse">
+  <kafkaTransport.init>
+    <name>KafkaSSLConnection</name>
+    <connectionType>KAFKA</connectionType>
+    <bootstrapServers>kafka-93062a40e6f34b1dac3fe0cef50ef7a5-kafkapro987784572-choreo.i.aivencloud.com:17307</bootstrapServers>
+    <keySerializerClass>org.apache.kafka.common.serialization.StringSerializer</keySerializerClass>
+    <valueSerializerClass>org.apache.kafka.common.serialization.StringSerializer</valueSerializerClass>
+    <securityProtocol>SSL</securityProtocol>
+    <sslTruststoreLocation>/opt/certs/kafka/ca.pem</sslTruststoreLocation>
+    <sslTruststoreType>PEM</sslTruststoreType>
+    <sslKeystoreLocation>/opt/certs/kafka/client.pem</sslKeystoreLocation>
+    <sslKeystoreType>PEM</sslKeystoreType>
+    <sslEndpointIdentificationAlgorithm></sslEndpointIdentificationAlgorithm>
+    <acks>all</acks>
+    <poolingEnabled>false</poolingEnabled>
+  </kafkaTransport.init>
+</localEntry>

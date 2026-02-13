@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sequence name="sn-helix-consumer-inboundSequence" trace="disable" xmlns="http://ws.apache.org/ns/synapse">
+    <!-- Log incoming message -->
+    <log level="custom">
+        <property name="STATUS" value="Message received from Kafka"/>
+        <property name="MESSAGE" expression="json-eval($)"/>
+    </log>
+
+    <!-- Extract direction field from message -->
+    <property name="messageDirection" expression="json-eval($.direction)" scope="default" type="STRING"/>
+
+    <!-- Log the direction -->
+    <log level="custom">
+        <property name="DIRECTION" expression="get-property('messageDirection')"/>
+    </log>
+
+    <!-- Route based on direction -->
+    <switch source="get-property('messageDirection')">
+        <case regex="helix-to-sn">
+            <sequence key="HelixToSnSequence"/>
+        </case>
+        <case regex="sn-to-helix">
+            <sequence key="SnToHelixSequence"/>
+        </case>
+        <default>
+            <log level="custom">
+                <property name="WARNING" value="Unknown direction in message"/>
+                <property name="DIRECTION" expression="get-property('messageDirection')"/>
+            </log>
+        </default>
+    </switch>
+</sequence>

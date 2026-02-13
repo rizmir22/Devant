@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sequence name="HelixToSnSequence" trace="disable" xmlns="http://ws.apache.org/ns/synapse">
+    <log level="custom">
+        <property name="SEQUENCE" value="HelixToSnSequence"/>
+        <property name="STATUS" value="Processing Helix to ServiceNow message"/>
+    </log>
+
+    <!-- Extract payload from Kafka message -->
+    <property name="originalPayload" expression="json-eval($.payload)" scope="default" type="STRING"/>
+
+    <!-- Validate payload exists -->
+    <filter xpath="get-property('originalPayload') = '' or get-property('originalPayload') = 'null'">
+        <then>
+            <log level="custom">
+                <property name="STATUS" value="ERROR - Empty or null payload"/>
+            </log>
+            <script language="js"><![CDATA[
+                throw new Error("Empty or null payload in message");
+            ]]></script>
+        </then>
+    </filter>
+
+    <!-- Set the message body -->
+    <payloadFactory media-type="json">
+        <format>$1</format>
+        <args>
+            <arg expression="get-property('originalPayload')"/>
+        </args>
+    </payloadFactory>
+
+    <!-- Set Content-Type for JSON -->
+    <property name="messageType" value="application/json" scope="axis2" type="STRING"/>
+    <property name="ContentType" value="application/json" scope="axis2" type="STRING"/>
+
+    <!-- Call ServiceNow API (OAuth handled by standard endpoint with ${configs.} env var resolution) -->
+    <property name="DISABLE_CHUNKING" value="true" scope="axis2"/>
+    <call>
+        <endpoint key="ServiceNowEventEndpoint"/>
+    </call>
+
+    <!-- Extract response details -->
+    <property name="httpStatusCode" expression="$axis2:HTTP_SC" scope="default" type="STRING"/>
+    <property name="apiResponse" expression="json-eval($)" scope="default" type="STRING"/>
+
+    <!-- Check response status -->
+    <filter xpath="fn:starts-with(get-property('httpStatusCode'), '2')">
+        <then>
+            <log level="custom">
+                <property name="STATUS" value="SUCCESS - Incident sent to ServiceNow"/>
+                <property name="HTTP_STATUS" expression="get-property('httpStatusCode')"/>
+            </log>
+        </then>
+        <else>
+            <log level="custom">
+                <property name="STATUS" value="FAILED - ServiceNow API error"/>
+                <property name="HTTP_STATUS" expression="get-property('httpStatusCode')"/>
+                <property name="RESPONSE" expression="get-property('apiResponse')"/>
+            </log>
+            <script language="js"><![CDATA[
+                var status = mc.getProperty('httpStatusCode') || 'unknown';
+                var response = mc.getProperty('apiResponse');
+                throw new Error("ServiceNow API failed (" + status + "): " + response);
+            ]]></script>
+        </else>
+    </filter>
+</sequence>
